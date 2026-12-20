@@ -1,0 +1,30 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Sun, 20 Dec 2026 20:40:15 +0000
+Description: Coverant radio coverage planner
+Label: coverant
+Origin: coverant
+Suite: stable
+MD5Sum:
+ 4fd5a3c92064b0e50cf2f9e24cc26e27             2967 main/binary-amd64/Packages
+ c2c581664db272632efc1f1fd4067bc8             1053 main/binary-amd64/Packages.gz
+SHA1:
+ 7cc84db575362b55aa6f20896aa610d9467323d7             2967 main/binary-amd64/Packages
+ b7a52507b13ff5763dbf187a1c9da818aa471429             1053 main/binary-amd64/Packages.gz
+SHA256:
+ de3ccbe727d9d132ad3bc3b709f628917ee7ce394889baec1e2700b37a7de0c3             2967 main/binary-amd64/Packages
+ 9f7f2e8a4cc792059faab2d2ed04957c656b35d4cec8a91221b2f07ae9b7a1b1             1053 main/binary-amd64/Packages.gz
+SHA512:
+ 099a976a75a5eb3b89ea292718414c262cad617889c37ac7b3d5bbc96669878b0aabc572eb4ec012ed6cd66dfcd036c01b0d2efb4b88442ab8e48744196d52f1             2967 main/binary-amd64/Packages
+ 044187e840513d69873d071fcc9085fffaf4311fdfa831c82875ce4c246b190f19e133b3ebdf253ee7d031f0337c1acf6cb8146474384c954d2d275b52d4e9e8             1053 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQQf69wmikixAJnhkVlq0K6xk8PiEAUCayg9LwAKCRBq0K6xk8Pi
+ECMLAP9ZDFRo6Z1yViDW027EVoBeQVZqs3eh92SKljtgxhSQlAD/TJKyReR8yoWB
+lzKjUaFi2QRxJM+SocMSLsr09GtIbgU=
+=EL2G
+-----END PGP SIGNATURE-----
