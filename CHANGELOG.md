@@ -12,6 +12,7 @@
 - Links fetch only the terrain along the path rather than the whole square around it, so long
   ones are much quicker the first time.
 - On Windows, `--check-stations` and `--help` print to the terminal they were started from.
+- The Antennas tab and the guide say that gain and vertical beamwidth are free-space figures.
 - Downloads time out and are tried again, so a stalled connection no longer hangs a calculation.
 
 ## 0.4.1 (2026-11-27)

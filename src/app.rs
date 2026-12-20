@@ -1528,7 +1528,12 @@ impl App {
                 ui.end_row();
                 let before = (a.gain_dbi, a.directional, a.v_beamwidth, a.h_beamwidth, a.front_back_db);
                 ui.label("Gain");
-                ui.add(egui::DragValue::new(&mut a.gain_dbi).speed(0.1).range(-20.0..=40.0).suffix(" dBi"));
+                ui.horizontal(|ui| {
+                    ui.add(egui::DragValue::new(&mut a.gain_dbi).speed(0.1).range(-20.0..=40.0).suffix(" dBi"));
+                    ui.label(RichText::new("free space, not over ground").small().weak());
+                })
+                .response
+                .on_hover_text("Antenna modelling programs can give the gain over ground, up to 6 dB more. Coverant allows for the ground itself, so model the antenna in free space.");
                 ui.end_row();
                 ui.label("Pattern");
                 ui.horizontal(|ui| {
@@ -1551,7 +1556,7 @@ impl App {
                     a.preset = "custom".into();
                 }
             });
-            ui.label(RichText::new("Vertical beamwidth sets how fast the gain falls away above and below the main lobe (0 ignores it). Height, bearing and down-tilt belong to each plot.").small().weak());
+            ui.label(RichText::new("Vertical beamwidth, also in free space, sets how fast the gain falls away above and below the main lobe (0 ignores it). Height, bearing and down-tilt belong to each plot.").small().weak());
             if !users.is_empty() {
                 ui.label(RichText::new(format!("Used by: {}", users.join(", "))).small());
             }
