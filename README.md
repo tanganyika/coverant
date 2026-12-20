@@ -145,6 +145,24 @@ Under *Propagation model* set the climate (UK: "Maritime temperate, over land"),
 surface refractivity, and time / location / situation percentages; raise those above 50 %
 for a more cautious plot.
 
+## Station lists and AI assistants (MCP)
+
+The **Stations** tab ranks the stations in a net's CSV list by how likely your site is to work
+them, and maps them. From a terminal:
+
+```sh
+coverant --check-stations list.csv --from "My site"
+```
+ `coverant --mcp`
+runs a [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI assistants
+the same check, single links and your saved links, reading your saved data without changing it:
+
+```sh
+claude mcp add --scope user coverant -- coverant --mcp
+```
+
+See [docs/10-station-lists.md](docs/10-station-lists.md) for the file format and what is assumed.
+
 ## Data
 
 Terrain comes from the free AWS Terrain Tiles (SRTM, EU-DEM and national datasets; no sign-up).
@@ -170,6 +188,9 @@ src/itm.rs       Longley-Rice ITM 1.2.2, point to point
 src/terrain.rs   terrain tiles, sampling, Web Mercator and great-circle helpers
 src/coverage.rs  radial coverage calculation, the map image, point queries
 src/coords.rs    lat/long, DMS, Maidenhead and OS grid conversions
+src/link.rs      one path between two sites
+src/stations.rs  checking a list of stations (--check-stations)
+src/mcp.rs       MCP server (--mcp)
 src/map.rs       the map widget: tiles, pan and zoom, pins
 src/model.rs     sites, stations, receive levels, settings, saving
 src/app.rs       the window: tab rail, panels, map

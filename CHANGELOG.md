@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Stations tab: who can I work?** Open a net's CSV list (such as 145 Alive's) to see its
+  stations ranked and mapped by how likely your site is to work them. Each is tried on the
+  highest ground in its locator square and at 25 spots across it. Your FM and SSB equipment is
+  remembered for each site.
+- The same check from a terminal: `coverant --check-stations list.csv --from SITE`.
+- **MCP server for AI assistants.** `coverant --mcp` lets Claude and others check station lists
+  and links using your saved sites and antennas. It only reads them.
+- Links fetch only the terrain along the path rather than the whole square around it, so long
+  ones are much quicker the first time.
+- On Windows, `--check-stations` and `--help` print to the terminal they were started from.
+- Downloads time out and are tried again, so a stalled connection no longer hangs a calculation.
+
 ## 0.4.1 (2026-11-27)
 
 - **Windows start-up fixes.** Coverant uses DirectX 12 on Windows rather than letting wgpu
