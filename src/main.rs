@@ -9,12 +9,52 @@ mod itm;
 mod horizon;
 mod link;
 mod map;
+mod mcp;
 mod model;
+mod stations;
 mod terrain;
 mod transfer;
 mod theme;
 
 use std::path::PathBuf;
+
+/// Windows gives a windowed program no terminal, so what it prints is lost. Use the one it was
+/// started from, unless the output is already going to a file or another program.
+#[cfg(windows)]
+mod console {
+    use std::ffi::c_void;
+    const STD_OUTPUT: u32 = -11i32 as u32;
+    const STD_ERROR: u32 = -12i32 as u32;
+    const PARENT: u32 = u32::MAX;
+    const READ_WRITE: u32 = 0xC000_0000;
+    const SHARE_READ_WRITE: u32 = 3;
+    const OPEN_EXISTING: u32 = 3;
+    const INVALID: *mut c_void = -1isize as *mut c_void;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetStdHandle(which: u32) -> *mut c_void;
+        fn SetStdHandle(which: u32, handle: *mut c_void) -> i32;
+        fn AttachConsole(process: u32) -> i32;
+        fn CreateFileW(name: *const u16, access: u32, share: u32, security: *const c_void, how: u32, flags: u32, template: *const c_void) -> *mut c_void;
+    }
+    pub fn attach() {
+        let name: Vec<u16> = "CONOUT$\0".encode_utf16().collect();
+        // SAFETY: plain Win32 calls; `name` ends in a zero and outlives them
+        unsafe {
+            let lost = [STD_OUTPUT, STD_ERROR].map(|w| (w, GetStdHandle(w))).into_iter().filter(|(_, h)| h.is_null() || *h == INVALID).map(|(w, _)| w);
+            let lost: Vec<u32> = lost.collect();
+            if lost.is_empty() || AttachConsole(PARENT) == 0 {
+                return;
+            }
+            let con = CreateFileW(name.as_ptr(), READ_WRITE, SHARE_READ_WRITE, std::ptr::null(), OPEN_EXISTING, 0, std::ptr::null());
+            if con != INVALID {
+                for w in lost {
+                    SetStdHandle(w, con);
+                }
+            }
+        }
+    }
+}
 
 /// The starting window size; COVERANT_WINDOW=WxH sets another (for screenshots).
 fn window_size() -> [f32; 2] {
@@ -25,6 +65,26 @@ fn window_size() -> [f32; 2] {
 }
 
 fn main() -> eframe::Result<()> {
+    // what is written for the terminal it was started from, if any
+    #[cfg(windows)]
+    if std::env::args().nth(1).is_some_and(|a| ["--check-stations", "--mcp", "--help", "-h"].contains(&a.as_str())) {
+        console::attach();
+    }
+    // these two work without a window
+    if std::env::args().nth(1).as_deref() == Some("--mcp") {
+        if let Err(e) = mcp::run() {
+            eprintln!("coverant --mcp: {e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
+    if std::env::args().nth(1).as_deref() == Some("--check-stations") {
+        if let Err(e) = stations::command(&std::env::args().skip(2).collect::<Vec<_>>()) {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let mut args = std::env::args().skip(1);
     let mut shot = None;
     let mut tab = None;
@@ -38,6 +98,7 @@ fn main() -> eframe::Result<()> {
     let mut import: Option<PathBuf> = None;
     let mut restore: Option<PathBuf> = None;
     let mut accept = false;
+    let mut list: Option<PathBuf> = None;
     while let Some(a) = args.next() {
         match a.as_str() {
             "--screenshot" => shot = args.next().map(PathBuf::from),
@@ -49,11 +110,14 @@ fn main() -> eframe::Result<()> {
             "--select" => select = args.next().and_then(|v| v.parse().ok()),
             "--save" => save = true,
             "--accept" => accept = true,
+            "--stations" => list = args.next().map(PathBuf::from),
             "--import" => import = args.next().map(PathBuf::from),
             "--restore" => restore = args.next().map(PathBuf::from),
             "--popup" => popup = args.next().and_then(|v| v.split_once(',').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))),
             "--help" | "-h" => {
                 println!("coverant [--tab sites|antenna|coverage] [--plot] [--screenshot out.png]");
+                println!("coverant --check-stations list.csv --from SITE [--json]   who in the list can SITE work?");
+                println!("coverant --mcp                                            MCP server for AI assistants");
                 return Ok(());
             }
             _ => {}
@@ -118,6 +182,9 @@ fn main() -> eframe::Result<()> {
             }
             if let Some(p) = help {
                 a.help_at(p);
+            }
+            if let Some(p) = &list {
+                a.list_on_start(p);
             }
             if hz {
                 a.horizon_on_start();

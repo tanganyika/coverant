@@ -1,4 +1,4 @@
-//! The main window: an icon rail (Sites, Antenna, Coverage, Links, Horizon), the
+//! The main window: an icon rail (Sites, Antenna, Coverage, Links, Horizon, Stations), the
 //! selected tab's panel, and the map.
 
 use crate::coords;
@@ -18,6 +18,7 @@ use std::sync::mpsc::{Receiver as Rx, channel};
 use std::sync::Arc;
 
 mod io;
+mod station_list;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Tab {
@@ -26,10 +27,11 @@ pub enum Tab {
     Coverage,
     Links,
     Horizon,
+    Stations,
 }
 
 impl Tab {
-    const ALL: [Tab; 5] = [Tab::Sites, Tab::Antenna, Tab::Coverage, Tab::Links, Tab::Horizon];
+    const ALL: [Tab; 6] = [Tab::Sites, Tab::Antenna, Tab::Coverage, Tab::Links, Tab::Horizon, Tab::Stations];
     fn label(self) -> &'static str {
         match self {
             Tab::Sites => "Sites",
@@ -37,6 +39,7 @@ impl Tab {
             Tab::Coverage => "Coverage",
             Tab::Links => "Links between sites",
             Tab::Horizon => "Radio horizon",
+            Tab::Stations => "Station list: who can I work?",
         }
     }
     fn short(self) -> &'static str {
@@ -46,6 +49,7 @@ impl Tab {
             Tab::Coverage => "Coverage",
             Tab::Links => "Links",
             Tab::Horizon => "Horizon",
+            Tab::Stations => "Stations",
         }
     }
     fn icon(self) -> &'static str {
@@ -55,6 +59,7 @@ impl Tab {
             Tab::Coverage => "🗺",
             Tab::Links => "📈",
             Tab::Horizon => "🌄",
+            Tab::Stations => "📋",
         }
     }
     pub fn from_name(s: &str) -> Option<Tab> {
@@ -183,6 +188,7 @@ pub struct App {
     restore: Option<io::RestoreState>,
     /// automated tests: accept the open dialog
     accept: bool,
+    list: station_list::ListState,
 }
 
 impl App {
@@ -261,6 +267,7 @@ impl App {
             import: None,
             restore: None,
             accept: false,
+            list: Default::default(),
         }
     }
 
@@ -2075,11 +2082,17 @@ impl App {
             }
         }
 
+        let marks = if self.tab == Tab::Stations { self.draw_list(&painter, &proj) } else { vec![] };
+
         // pins
         let mut pin_rects = vec![];
         for (i, s) in self.lib.sites.iter().enumerate() {
             let tip = proj.to_screen(s.lat, s.lon);
             let sel = self.selected == Some(i);
+            // a station list needs the room: only the site it is checked from
+            if self.tab == Tab::Stations && !sel {
+                continue;
+            }
             let r = map::pin(&painter, tip, Color32::from_rgb(s.colour[0], s.colour[1], s.colour[2]), sel);
             let g = painter.layout_no_wrap(s.name.clone(), egui::FontId::proportional(12.0), crate::theme::ink());
             let lr = egui::Rect::from_min_size(tip + Vec2::new(11.0, -30.0), g.size() + Vec2::new(8.0, 3.0));
@@ -2115,6 +2128,8 @@ impl App {
                     self.set_location(lat, lon);
                     self.picking = false;
                     self.status = "Site placed. Drag the pin to fine-tune it.".into();
+                } else if let Some((i, _)) = marks.iter().rev().find(|(_, r)| r.contains(p)) {
+                    self.list.select(*i);
                 } else if let Some((i, _)) = pin_rects.iter().rev().find(|(_, r)| r.contains(p)) {
                     self.selected = Some(*i);
                     self.follow_site();
@@ -2233,7 +2248,7 @@ impl App {
         ctx.request_repaint();
         if shot.done.load(Ordering::Relaxed) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        } else if self.frame >= 90 && !shot.requested && self.job.is_none() && self.link_job.is_none() && self.hz_job.is_none() {
+        } else if self.frame >= 90 && !shot.requested && self.job.is_none() && self.link_job.is_none() && self.hz_job.is_none() && !self.list.busy() {
             shot.requested = true;
             let path = shot.path.clone();
             let done = shot.done.clone();
@@ -2312,6 +2327,7 @@ impl eframe::App for App {
         self.sync_results(&ctx);
         self.poll_link(&ctx);
         self.poll_horizon(&ctx);
+        self.poll_list(&ctx);
         while let Ok(n) = self.notes_rx.try_recv() {
             self.status = n;
             if !self.status.starts_with("Removed") {
@@ -2370,6 +2386,7 @@ impl eframe::App for App {
                     Tab::Coverage => self.coverage_tab(ui),
                     Tab::Links => self.links_tab(ui),
                     Tab::Horizon => self.horizon_tab(ui),
+                    Tab::Stations => self.stations_tab(ui),
                 }
                 ui.add_space(10.0);
             });

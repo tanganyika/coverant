@@ -551,6 +551,36 @@ impl Default for HorizonSettings {
     }
 }
 
+/// What a site uses when it checks a station list, once the user has set it.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct ListRig {
+    /// SSB, CW and FT8; otherwise FM and digital voice
+    pub horizontal: bool,
+    pub end: LinkEnd,
+}
+
+/// The Stations tab's choices, also used by `--check-stations` and `--mcp`.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct StationListSettings {
+    pub rigs: Vec<ListRig>,
+    /// the guess at the other stations
+    pub their_gain_dbi: f64,
+    pub their_height_m: f64,
+    pub their_power_w: f64,
+    pub their_feeder_loss_db: f64,
+    /// taken off every margin: trees, buildings, local noise
+    pub extra_loss_db: f64,
+    pub hide_out_of_reach: bool,
+}
+
+impl Default for StationListSettings {
+    fn default() -> Self {
+        StationListSettings { rigs: vec![], their_gain_dbi: 4.5, their_height_m: 5.0, their_power_w: 25.0, their_feeder_loss_db: 1.0, extra_loss_db: 0.0, hide_out_of_reach: false }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Settings {
@@ -566,6 +596,7 @@ pub struct Settings {
     /// draw every ticked plot at once rather than just the selected one
     pub show_all_plots: bool,
     pub horizon: HorizonSettings,
+    pub station_list: StationListSettings,
     /// map view at exit: lat, lon, zoom
     pub view: Option<(f64, f64, f64)>,
     /// site ids whose coverage is hidden
@@ -589,6 +620,7 @@ impl Default for Settings {
             grey_map: true,
             show_all_plots: false,
             horizon: HorizonSettings::default(),
+            station_list: StationListSettings::default(),
             view: None,
             hidden: vec![],
             version: SETTINGS_VERSION,
@@ -669,6 +701,12 @@ pub fn load_library() -> Library {
     if lib.migrate() {
         let _ = save_library(&lib);
     }
+    lib
+}
+/// The same without saving anything, for the parts that only read (`--mcp`, `--check-stations`).
+pub fn read_library() -> Library {
+    let mut lib = Library { sites: load_sites(), antennas: read("antennas.json"), plots: read("plots.json"), links: read("links.json") };
+    lib.migrate();
     lib
 }
 pub fn save_library(l: &Library) -> Result<(), String> {

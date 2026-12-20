@@ -75,18 +75,27 @@ impl LinkResult {
     }
 }
 
+fn steps(dist: f64, resolution_m: f64) -> usize {
+    ((dist / (resolution_m * 0.75)) as usize).clamp(50, 4000)
+}
+
+/// The terrain tiles `compute` needs between two sites.
+pub fn tiles(a: &Site, b: &Site, terrain: &Terrain) -> Vec<(u32, u32)> {
+    let (dist, brg) = distance_bearing(a.lat, a.lon, b.lat, b.lon);
+    let n = steps(dist, terrain.resolution_m(destination(a.lat, a.lon, brg, dist / 2.0).0));
+    terrain.profile_tiles(a.lat, a.lon, brg, dist / n as f64, n)
+}
+
 pub fn compute(a: &End, b: &End, m: &ModelSettings, terrain: &Terrain) -> Result<LinkResult, String> {
     let (dist, brg_ab) = distance_bearing(a.site.lat, a.site.lon, b.site.lat, b.site.lon);
     if dist < 50.0 {
         return Err("The two sites are less than 50 m apart.".into());
     }
     let brg_ba = distance_bearing(b.site.lat, b.site.lon, a.site.lat, a.site.lon).1;
-    let (mlat, mlon) = destination(a.site.lat, a.site.lon, brg_ab, dist / 2.0);
-    let grid = terrain.grid_around(mlat, mlon, dist / 2.0 + 500.0, &|_, _| {})?;
-    let res = terrain.resolution_m(mlat);
-    let n = ((dist / (res * 0.75)) as usize).clamp(50, 4000);
+    let mlat = destination(a.site.lat, a.site.lon, brg_ab, dist / 2.0).0;
+    let n = steps(dist, terrain.resolution_m(mlat));
     let xi = dist / n as f64;
-    let mut z = grid.radial(a.site.lat, a.site.lon, brg_ab, xi, n);
+    let mut z = terrain.profile(a.site.lat, a.site.lon, brg_ab, xi, n)?;
     if let Some(g) = a.site.ground_m {
         z[0] = g;
     }

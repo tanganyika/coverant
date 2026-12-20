@@ -12,6 +12,7 @@ pub const PAGES: &[(&str, &str)] = &[
     ("Maps, terrain and data", include_str!("../docs/07-maps-and-data.md")),
     ("Backup, import and export", include_str!("../docs/08-backup-and-import.md")),
     ("Tips and shortcuts", include_str!("../docs/09-tips.md")),
+    ("Station lists and AI assistants", include_str!("../docs/10-station-lists.md")),
 ];
 
 /// The page for a tab.
@@ -22,6 +23,7 @@ pub fn page_for(tab: &str) -> usize {
         "Coverage" => 3,
         "Links" => 4,
         "Horizon" => 5,
+        "Stations" => 9,
         _ => 0,
     }
 }

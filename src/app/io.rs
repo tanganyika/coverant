@@ -93,7 +93,7 @@ impl App {
         let mut open = true;
         let mut go = false;
         let mut cancel = false;
-        let busy = self.job.is_some() || self.link_job.is_some() || self.hz_job.is_some();
+        let busy = self.job.is_some() || self.link_job.is_some() || self.hz_job.is_some() || self.list.busy();
         egui::Window::new("Restore from backup").open(&mut open).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO).show(ctx, |ui| {
             ui.set_width(420.0);
             ui.label(RichText::new(&r.file).strong());
