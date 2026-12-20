@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-20)
 
 - **Stations tab: who can I work?** Open a net's CSV list (such as 145 Alive's) to see its
   stations ranked and mapped by how likely your site is to work them. Each is tried on the
